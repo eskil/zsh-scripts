@@ -8,7 +8,16 @@ kubefile_cc_segment() {
     return
   fi
 
-  local name="${KUBECONFIG:t:r}"
+  local kube_dir="${1:-$HOME/.kube}"
+  local name
+
+  if [[ "$KUBECONFIG" == "$kube_dir"/* ]]; then
+    local relative_path="${KUBECONFIG#"$kube_dir"/}"
+    name="${relative_path:r}"
+  else
+    name="${KUBECONFIG:t:r}"
+  fi
+
   local color_reset="\033[0m"
   local color
 
@@ -35,11 +44,11 @@ kcluster() {
   local selected
 
   selected=$(
-    find "$kube_dir" -maxdepth 1 -type f -name '*.yaml' \
+    find "$kube_dir" -maxdepth 2 -type f -name '*.yaml' \
       | while read -r f; do
           KUBECONFIG="$f"
-          # Print the color coded filename segment tab separated from the full filename
-          printf "%s\t%s\n" "$(kubefile_cc_segment)" "$f"
+          # Print the color coded relative path tab separated from the full filename
+          printf "%s\t%s\n" "$(kubefile_cc_segment "$kube_dir")" "$f"
 	  # Right pad doesn't make fzf market bigger, since it strips
 	  # printf "%-40s\t%s\n" "$(kubefile_segment)" "$f"
     done \
